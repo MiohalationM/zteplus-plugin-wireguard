@@ -1,0 +1,365 @@
+/* ZTEPlus WireGuard plugin styles — strictly uses host theme CSS vars (zero external URLs). */
+.wg-root {
+  gap: 14px;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.wg-head {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.wg-title-row {
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.wg-actions {
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.wg-master-toggle {
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--inset, #f0f1f4);
+  border: 1px solid var(--line, #e7e9ee);
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wg-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.wg-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.wg-endpoint-val,
+.wg-traffic-val {
+  font-size: 15.5px !important;
+  line-height: 1.35 !important;
+  word-break: break-all;
+}
+
+.wg-tip {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wg-mt {
+  margin-top: 10px;
+}
+
+.wg-mb {
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wg-form {
+  gap: 14px;
+}
+
+.wg-field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.wg-label {
+  font-size: 12.5px;
+  color: var(--soft, #41444f);
+}
+
+.wg-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wg-tabs {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.wg-pills-row {
+  gap: 6px;
+}
+
+.wg-pill {
+  border: 1px solid var(--border-strong, #cbd4de);
+  background: var(--field, #f5f6f9);
+  color: var(--soft, #41444f);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+  word-break: break-all;
+  text-align: left;
+}
+
+.wg-pill:hover {
+  border-color: var(--primary, #1663ed);
+  color: var(--primary-text, #2252c4);
+  background: var(--primary-soft, #eaf1ff);
+}
+
+.wg-toggle-row {
+  gap: 9px;
+  cursor: pointer;
+  min-height: 30px;
+}
+
+.wg-form-foot {
+  padding-top: 8px;
+  border-top: 1px solid var(--line, #e7e9ee);
+  gap: 10px;
+}
+
+.wg-pubkey-box {
+  gap: 6px;
+}
+
+.wg-pubkey-text {
+  font-size: 12.5px;
+  word-break: break-all;
+  color: var(--text, #191b21);
+}
+
+.wg-btn-sm {
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+.wg-qr-layout {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.wg-qr-frame {
+  background: #ffffff;
+  border: 1px solid var(--border, #1b21311a);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wg-qr-frame img {
+  display: block;
+  width: 240px;
+  height: 240px;
+  image-rendering: pixelated;
+}
+
+.wg-qr-side {
+  gap: 10px;
+  min-width: 0;
+}
+
+.wg-qr-btns {
+  gap: 8px;
+}
+
+.wg-conf-wrap {
+  min-width: 0;
+}
+
+.wg-conf-head {
+  margin-bottom: 6px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wg-conf-pre {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--text, #191b21);
+  max-height: 220px;
+  overflow: auto;
+}
+
+.wg-section {
+  gap: 10px;
+}
+
+.wg-peer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.wg-peer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.wg-peer-card.is-disabled {
+  opacity: .72;
+}
+
+.wg-peer-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wg-peer-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wg-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--border-strong, #cbd4de);
+}
+
+.wg-dot.is-online {
+  background: var(--green, #13704d);
+  box-shadow: 0 0 0 3px var(--green-soft, #e8f6ee);
+}
+
+.wg-peer-name {
+  font-size: 15.5px;
+  font-weight: 650;
+  word-break: break-word;
+}
+
+.wg-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wg-peer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--inset, #f0f1f4);
+  border: 1px solid var(--line, #e7e9ee);
+}
+
+.wg-peer-ip {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text, #191b21);
+}
+
+.wg-peer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--muted, #616672);
+}
+
+.wg-peer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line, #e7e9ee);
+}
+
+.wg-peer-actions .btn {
+  padding: 5px 11px;
+  font-size: 12.5px;
+}
+
+.wg-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--red-soft, #fdeeee);
+  color: var(--red, #b93232);
+  font-size: 12.5px;
+}
+
+.wg-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .wg-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wg-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .wg-peer-grid {
+    grid-template-columns: 1fr;
+  }
+  .wg-qr-layout {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+  .wg-qr-frame {
+    justify-self: center;
+  }
+  .wg-qr-frame img {
+    width: 220px;
+    height: 220px;
+  }
+  .wg-actions {
+    width: 100%;
+  }
+  .wg-actions .btn {
+    flex: 1 1 0;
+  }
+  .wg-tabs {
+    width: 100%;
+  }
+  .wg-tabs button {
+    flex: 1 1 0;
+    text-align: center;
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+}

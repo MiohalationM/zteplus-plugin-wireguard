@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "wireguard",
+  "name": "WireGuard 回家组网",
+  "version": "1.0.0",
+  "revision": 1,
+  "description": "内置开源用户态 WireGuard 服务端，手机扫码一键连回家访问路由器、NAS 与内网设备，不破坏原厂 FFE 硬件加速。",
+  "author": "ZTEPlus Official",
+  "arch": "arm64",
+  "kind": "service",
+  "entry": "bin/run.sh",
+  "restart": "on_failure",
+  "memory_mb": 48,
+  "cpu_affinity": "non_cpu0",
+  "privileged": true,
+  "network": {
+    "net_up": "scripts/net_up.sh",
+    "net_down": "scripts/net_down.sh"
+  },
+  "web_ui": {
+    "port": 9114,
+    "path": "/",
+    "mount": "menu",
+    "title": "WireGuard"
+  },
+  "actions": [
+    {
+      "id": "status",
+      "label": "查看连接状态",
+      "command": "scripts/status.sh",
+      "timeout_s": 10
+    }
+  ],
+  "mcp": {
+    "expose_status": true
+  }
+}

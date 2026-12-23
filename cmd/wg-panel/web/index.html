@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WireGuard 回家组网</title>
+  <link rel="stylesheet" href="/api/v1/rpkg-sdk/theme.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="/api/v1/rpkg-sdk/bridge.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="stack wg-root">
+    <!-- 顶部状态卡 -->
+    <section class="card">
+      <div class="card-head wg-head">
+        <div>
+          <div class="row wrap wg-title-row">
+            <h1>WireGuard 回家组网</h1>
+            <span id="srv-badge" class="badge muted">读取中</span>
+          </div>
+          <p class="muted">手机扫码一键连回家访问路由器、NAS 与内网设备，不破坏原厂 FFE 硬件加速。</p>
+        </div>
+        <div class="row wrap wg-actions">
+          <label class="row wg-master-toggle" for="srv-enabled">
+            <input id="srv-enabled" class="toggle" type="checkbox" aria-label="启用 WireGuard 服务">
+            <span id="srv-enabled-label">启用</span>
+          </label>
+          <button id="btn-toggle-settings" class="btn" type="button">服务端设置</button>
+          <button id="btn-open-add" class="btn primary" type="button">+ 添加设备</button>
+        </div>
+      </div>
+
+      <div class="metrics wg-metrics">
+        <div class="metric">
+          <small>监听端口</small>
+          <strong id="ov-port" class="mono">-</strong>
+          <span id="ov-iface" class="muted mono wg-sub">wg0</span>
+        </div>
+        <div class="metric">
+          <small>在线设备</small>
+          <strong id="ov-peers">0 / 0</strong>
+          <span class="muted wg-sub">180 秒内有握手</span>
+        </div>
+        <div class="metric">
+          <small>累计流量</small>
+          <strong id="ov-traffic" class="wg-traffic-val">-</strong>
+          <span id="ov-traffic-detail" class="muted mono wg-sub">↓ 0 B · ↑ 0 B</span>
+        </div>
+        <div class="metric">
+          <small>公网入口</small>
+          <strong id="ov-endpoint" class="mono wg-endpoint-val">未设置</strong>
+          <span id="ov-lan" class="muted mono wg-sub">-</span>
+        </div>
+      </div>
+
+      <div id="endpoint-tip" class="hint blue wg-tip" hidden>
+        <span id="endpoint-tip-text"></span>
+        <div id="endpoint-tip-pills" class="row wrap"></div>
+      </div>
+      <div id="last-error-hint" class="hint amber wg-mt" hidden></div>
+    </section>
+
+    <div id="notice" class="hint" role="status" aria-live="polite" hidden></div>
+
+    <!-- 扫码 / 配置导出卡 -->
+    <section id="qr-card" class="card" hidden>
+      <div class="card-head">
+        <div>
+          <h2 id="qr-title">扫码连接</h2>
+          <p class="muted">打开 WireGuard 客户端，点击右下角「+」选择扫描二维码或导入配置文件。</p>
+        </div>
+        <button id="btn-close-qr" class="btn ghost" type="button">收起</button>
+      </div>
+
+      <div id="qr-endpoint-warn" class="hint amber wg-mb" hidden>
+        <span>尚未设置公网访问地址（Endpoint），当前配置已省略该行。请先填写 DDNS 域名或公网 IPv6 / IPv4。</span>
+        <button id="btn-qr-goto-settings" class="btn" type="button">去设置</button>
+      </div>
+
+      <div class="wg-qr-layout">
+        <div class="wg-qr-frame">
+          <img id="qr-img" width="240" height="240" alt="WireGuard 客户端配置二维码">
+        </div>
+        <div class="stack wg-qr-side">
+          <div class="row wrap wg-qr-btns">
+            <button id="btn-copy-conf" class="btn primary" type="button">复制配置</button>
+            <button id="btn-download-conf" class="btn" type="button">下载 .conf</button>
+          </div>
+          <div class="inset wg-conf-wrap">
+            <div class="row between wg-conf-head">
+              <span id="qr-filename" class="muted mono">wg-peer.conf</span>
+              <span class="muted">含客户端私钥，请勿外传</span>
+            </div>
+            <pre id="qr-conf-text" class="mono wg-conf-pre"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 服务端设置折叠卡 -->
+    <section id="settings-card" class="card" hidden>
+      <div class="card-head">
+        <div>
+          <h2>服务端设置</h2>
+          <p class="muted">修改公网地址或 DNS 仅影响新导出的配置；修改端口、网段或 MTU 会热重建 wg0 隧道。</p>
+        </div>
+        <button id="btn-close-settings" class="btn ghost" type="button">收起</button>
+      </div>
+
+      <form id="settings-form" class="stack wg-form" novalidate>
+        <div class="stack wg-field-stack">
+          <label for="s-endpoint">
+            <span>公网访问地址（DDNS 域名或公网 IPv6 / IPv4）</span>
+            <input id="s-endpoint" type="text" placeholder="例如 home.example.com 或 240e::1" autocomplete="off" spellcheck="false">
+          </label>
+          <div id="detected-pills" class="row wrap wg-pills-row"></div>
+        </div>
+
+        <div class="wg-grid-2">
+          <label for="s-port">
+            <span>UDP 监听端口（1024–65535）</span>
+            <input id="s-port" type="number" min="1024" max="65535" value="51820">
+          </label>
+          <label for="s-tunnel-cidr">
+            <span>隧道网段（服务端 IPv4 CIDR）</span>
+            <input id="s-tunnel-cidr" type="text" placeholder="10.66.66.1/24" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+
+        <div class="wg-grid-2">
+          <label for="s-dns">
+            <span>客户端 DNS（默认路由器局域网 IP）</span>
+            <input id="s-dns" type="text" placeholder="192.168.5.1" autocomplete="off" spellcheck="false">
+          </label>
+          <label for="s-mtu">
+            <span>MTU（PPPoE / IPv6 建议 1380）</span>
+            <input id="s-mtu" type="number" min="1280" max="1500" value="1380">
+          </label>
+        </div>
+
+        <div class="inset stack wg-pubkey-box">
+          <div class="row between wrap">
+            <span class="muted">服务端公钥（只读）</span>
+            <button id="btn-rotate-ask" class="btn ghost wg-btn-sm" type="button">轮换服务端密钥</button>
+          </div>
+          <code id="s-pubkey" class="mono wg-pubkey-text">-</code>
+          <div id="rotate-confirm" class="wg-confirm-bar" hidden>
+            <span>轮换后所有已有设备必须重新扫码导入配置，确定继续吗？</span>
+            <div class="row">
+              <button id="btn-rotate-cancel" class="btn wg-btn-sm" type="button">取消</button>
+              <button id="btn-rotate-confirm" class="btn danger wg-btn-sm" type="button">确认轮换</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="settings-error" class="hint red" role="alert" hidden></div>
+
+        <div class="row wrap between wg-form-foot">
+          <span class="muted">密钥与设备配置仅保存在本机插件数据目录</span>
+          <div class="row">
+            <button id="btn-cancel-settings" class="btn" type="button">取消</button>
+            <button id="btn-save-settings" class="btn primary" type="submit">保存设置</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 添加 / 编辑设备卡 -->
+    <section id="peer-form-card" class="card" hidden>
+      <div class="card-head">
+        <h2 id="peer-form-title">添加设备</h2>
+        <button id="btn-close-peer-form" class="btn ghost" type="button">收起</button>
+      </div>
+
+      <form id="peer-form" class="stack wg-form" novalidate>
+        <div class="wg-grid-2">
+          <label for="p-name">
+            <span>设备名称 *</span>
+            <input id="p-name" type="text" placeholder="例如 iPhone / 随身笔记本" maxlength="48" autocomplete="off">
+          </label>
+          <label for="p-address">
+            <span>隧道 IP（可选，留空自动分配）</span>
+            <input id="p-address" type="text" placeholder="例如 10.66.66.2/32" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+
+        <div class="wg-field-stack">
+          <span class="wg-label">访问模式</span>
+          <div id="route-mode-pills" class="tabs wg-tabs" role="group" aria-label="选择访问模式">
+            <button type="button" data-mode="lan" aria-pressed="true">仅回家内网（推荐）</button>
+            <button type="button" data-mode="all" aria-pressed="false">全局回家（仅 IPv4）</button>
+          </div>
+          <p id="route-mode-desc" class="muted">仅将家庭局域网与隧道网段流量送回路由器，其他公网访问保持本地直连，省电且更稳定。</p>
+        </div>
+
+        <label id="p-psk-wrap" class="row wg-toggle-row" for="p-psk">
+          <input id="p-psk" class="toggle" type="checkbox" checked>
+          <span>自动生成预共享密钥（PresharedKey，推荐开启以增强抗量子安全性）</span>
+        </label>
+
+        <div id="peer-form-error" class="hint red" role="alert" hidden></div>
+
+        <div class="row wrap between wg-form-foot">
+          <label class="row wg-toggle-row" for="p-enabled">
+            <input id="p-enabled" class="toggle" type="checkbox" checked>
+            <span>启用该设备</span>
+          </label>
+          <div class="row">
+            <button id="btn-cancel-peer-form" class="btn" type="button">取消</button>
+            <button id="btn-save-peer" class="btn primary" type="submit">保存设备</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 设备列表 -->
+    <section class="stack wg-section">
+      <div class="row between wrap">
+        <h2>客户端设备</h2>
+        <div class="row">
+          <span id="peer-count-hint" class="muted">共 0 台</span>
+          <button id="btn-refresh" class="btn ghost wg-btn-sm" type="button">刷新</button>
+        </div>
+      </div>
+      <div id="peer-list" class="wg-peer-grid"></div>
+    </section>
+  </main>
+</body>
+</html>
