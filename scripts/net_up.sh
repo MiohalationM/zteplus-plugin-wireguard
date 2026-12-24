@@ -31,7 +31,7 @@ ENABLED="1"
 
 valid_iface() {
   case "$1" in
-    ""|*[!a-zA-Z0-9_.-]*) return 1 ;;
+    ""|.|..|all|default|-*|*[!a-zA-Z0-9_.-]*|????????????????*) return 1 ;;
     *) return 0 ;;
   esac
 }

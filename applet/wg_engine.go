@@ -1,9 +1,10 @@
-package main
+package applet
 
 import (
 	"fmt"
 	"net"
 	"net/netip"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -192,6 +193,26 @@ func isSkippedInterface(name, wgIface string) bool {
 	return false
 }
 
+func lanBridgeName() string {
+	br := strings.TrimSpace(os.Getenv("RPKG_LAN_BRIDGE"))
+	if br == "" {
+		return "br0"
+	}
+	switch br {
+	case ".", "..", "all", "default":
+		return "br0"
+	}
+	if len(br) > 15 || strings.HasPrefix(br, "-") {
+		return "br0"
+	}
+	for _, r := range br {
+		if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '.' || r == '-') {
+			return "br0"
+		}
+	}
+	return br
+}
+
 func detectNetworkInfo(lanIP, wgIface string) networkInfo {
 	info := networkInfo{}
 	lanAddr, lanErr := netip.ParseAddr(strings.TrimSpace(lanIP))
@@ -201,6 +222,8 @@ func detectNetworkInfo(lanIP, wgIface string) networkInfo {
 	} else {
 		info.LANCIDR = "192.168.5.0/24"
 	}
+	lanBr := lanBridgeName()
+	matchedLANBridge := false
 
 	ifaces, err := net.Interfaces()
 	if err != nil {
@@ -227,7 +250,12 @@ func detectNetworkInfo(lanIP, wgIface string) networkInfo {
 			addr = addr.Unmap()
 			ones, bits := ipNet.Mask.Size()
 			if hasLAN && addr == lanAddr && addr.Is4() && ones > 0 && bits == 32 {
-				info.LANCIDR = netip.PrefixFrom(addr, ones).Masked().String()
+				if iface.Name == lanBr {
+					info.LANCIDR = netip.PrefixFrom(addr, ones).Masked().String()
+					matchedLANBridge = true
+				} else if !matchedLANBridge {
+					info.LANCIDR = netip.PrefixFrom(addr, ones).Masked().String()
+				}
 			}
 			if skipPublic {
 				continue

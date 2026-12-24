@@ -1,6 +1,6 @@
 //go:build linux
 
-package main
+package applet
 
 import (
 	"fmt"

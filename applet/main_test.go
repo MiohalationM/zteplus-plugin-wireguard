@@ -1,4 +1,4 @@
-package main
+package applet
 
 import (
 	"bytes"
@@ -671,5 +671,72 @@ func TestFlashFloorIncludesSerializedState(t *testing.T) {
 	free++
 	if err := store.saveLocked(st); err != nil {
 		t.Fatalf("at floor: %v", err)
+	}
+}
+
+func TestDynamicBridgePortAndSummary(t *testing.T) {
+	t.Setenv("RPKG_LAN_BRIDGE", "br-lan")
+	if got := lanBridgeName(); got != "br-lan" {
+		t.Fatalf("lanBridgeName()=%q want br-lan", got)
+	}
+	t.Setenv("RPKG_LAN_BRIDGE", "bad/name")
+	if got := lanBridgeName(); got != "br0" {
+		t.Fatalf("invalid bridge fallback=%q want br0", got)
+	}
+	t.Setenv("RPKG_ADMIN_PORT", "19114")
+	if got := defaultListenAddr(); got != "127.0.0.1:19114" {
+		t.Fatalf("defaultListenAddr()=%q want 127.0.0.1:19114", got)
+	}
+
+	var (
+		mu      sync.Mutex
+		gotAuth string
+		gotPath string
+		gotRaw  string
+		gotBody summaryPayload
+		calls   int
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		gotAuth = r.Header.Get("Authorization")
+		gotPath = r.URL.Path
+		var buf bytes.Buffer
+		_, _ = buf.ReadFrom(r.Body)
+		gotRaw = buf.String()
+		_ = json.Unmarshal(buf.Bytes(), &gotBody)
+		calls++
+		mu.Unlock()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	t.Setenv("RPKG_HOST_API", "")
+	t.Setenv("RPKG_HOST_TOKEN", "")
+	if newSummaryReporterFromEnv() != nil {
+		t.Fatal("expected nil reporter when host API env unset")
+	}
+	t.Setenv("RPKG_HOST_API", srv.URL)
+	t.Setenv("RPKG_HOST_TOKEN", "tok-wg")
+	app, store, eng, _ := newTestApp(t, nil)
+	peer, st, err := store.CreatePeer(PeerCreateRequest{Name: "phone"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	eng.status.TunUp = true
+	eng.status.Peers[peer.PublicKey] = PeerTelemetry{Online: true}
+	app.summary = newSummaryReporterFromEnv()
+	app.reportSummary(st)
+	app.reportSummary(st)
+
+	mu.Lock()
+	defer mu.Unlock()
+	if calls != 1 || gotPath != "/v1/summary" || gotAuth != "Bearer tok-wg" {
+		t.Fatalf("unexpected summary request: calls=%d path=%q auth=%q", calls, gotPath, gotAuth)
+	}
+	if gotBody.Metrics["state"] != "up" || gotBody.Metrics["port"] != "51820" || gotBody.Metrics["peers_online"] != "1" || gotBody.Metrics["peers_total"] != "1" {
+		t.Fatalf("unexpected summary payload: %+v", gotBody)
+	}
+	if strings.Contains(gotRaw, st.ServerPrivateKey) || strings.Contains(gotRaw, peer.PrivateKey) || (peer.PresharedKey != "" && strings.Contains(gotRaw, peer.PresharedKey)) {
+		t.Fatalf("summary leaked secret key: %s", gotRaw)
 	}
 }

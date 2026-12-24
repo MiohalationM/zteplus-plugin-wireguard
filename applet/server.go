@@ -1,4 +1,4 @@
-package main
+package applet
 
 import (
 	"context"
@@ -30,6 +30,7 @@ type appServer struct {
 	lanIP     string
 	netInfoFn func(lanIP, wgIface string) networkInfo
 	netHookFn netHookFunc
+	summary   *summaryReporter
 
 	applyMu   sync.Mutex
 	lastError string
@@ -70,6 +71,7 @@ func newAppServer(store *Store, engine WGEngine, webFS fs.FS, lanIP string, netH
 		lanIP:     lanIP,
 		netInfoFn: detectNetworkInfo,
 		netHookFn: netHookFn,
+		summary:   newSummaryReporterFromEnv(),
 		mux:       http.NewServeMux(),
 	}
 	s.routes()
@@ -221,6 +223,30 @@ func (s *appServer) handleStatus(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, s.buildStatus(s.store.Snapshot()))
 }
 
+func (s *appServer) reportSummary(st State) {
+	if s.summary == nil {
+		return
+	}
+	var engSt EngineStatus
+	if s.engine != nil {
+		engSt = s.engine.Status()
+	}
+	online := 0
+	for _, peer := range st.Peers {
+		if t, ok := engSt.Peers[peer.PublicKey]; ok && t.Online && peer.Enabled {
+			online++
+		}
+	}
+	s.summary.Report(buildWireGuardSummary(st.Enabled, engSt.TunUp, st.IfaceName, st.ListenPort, online, len(st.Peers)))
+}
+
+func (s *appServer) reportSummaryAsync(st State) {
+	if s.summary == nil {
+		return
+	}
+	go s.reportSummary(st)
+}
+
 func (s *appServer) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 	var req ServerUpdateRequest
 	if err := readJSON(w, r, &req); err != nil {
@@ -237,6 +263,7 @@ func (s *appServer) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusForStoreErr(err), err.Error())
 		return
 	}
+	s.reportSummaryAsync(st)
 	writeJSON(w, http.StatusOK, s.buildStatus(st))
 }
 
@@ -251,6 +278,7 @@ func (s *appServer) handleRotateKey(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, statusForStoreErr(err), err.Error())
 		return
 	}
+	s.reportSummaryAsync(st)
 	writeJSON(w, http.StatusOK, s.buildStatus(st))
 }
 
@@ -283,6 +311,7 @@ func (s *appServer) handleCreatePeer(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusForStoreErr(err), err.Error())
 		return
 	}
+	s.reportSummaryAsync(st)
 	var telemetry map[string]PeerTelemetry
 	if s.engine != nil {
 		telemetry = s.engine.Status().Peers
@@ -311,6 +340,7 @@ func (s *appServer) handleUpdatePeer(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusForStoreErr(err), err.Error())
 		return
 	}
+	s.reportSummaryAsync(st)
 	var telemetry map[string]PeerTelemetry
 	if s.engine != nil {
 		telemetry = s.engine.Status().Peers
@@ -330,6 +360,7 @@ func (s *appServer) handleDeletePeer(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusForStoreErr(err), err.Error())
 		return
 	}
+	s.reportSummaryAsync(st)
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": id})
 }
 

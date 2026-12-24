@@ -7,15 +7,43 @@ PKG_DIR="${RPKG_PKG_DIR:-$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)}"
 RUNTIME_DIR="${RPKG_RUNTIME_DIR:-/tmp/zteplus-wireguard}"
 DATA_DIR="${RPKG_DATA_DIR:-$PKG_DIR/data}"
 LAN_IP="${RPKG_LAN_IP:-192.168.5.1}"
+PORT="${RPKG_ADMIN_PORT:-9114}"
+LISTEN="127.0.0.1:${PORT}"
 
+mkdir -p "${RUNTIME_DIR}" "${DATA_DIR}"
+
+# 1. Prefer RPKG v1.1 requires_pkg: zteplus-box runtime binary.
+if [ -n "${RPKG_DEP_BIN:-}" ] && [ -x "$RPKG_DEP_BIN" ] && "$RPKG_DEP_BIN" --has wg-panel >/dev/null 2>&1; then
+  exec "$RPKG_DEP_BIN" wg-panel \
+    --listen "${LISTEN}" \
+    --data-dir "${DATA_DIR}" \
+    --runtime-dir "${RUNTIME_DIR}" \
+    --lan-ip "${LAN_IP}"
+fi
+# 2. Prefer compact host binary with built-in applets.
+if [ -n "${RPKG_BUILTIN_BOX:-}" ] && [ -x "$RPKG_BUILTIN_BOX" ] && "$RPKG_BUILTIN_BOX" --applet --has wg-panel >/dev/null 2>&1; then
+  exec "$RPKG_BUILTIN_BOX" --applet wg-panel \
+    --listen "${LISTEN}" \
+    --data-dir "${DATA_DIR}" \
+    --runtime-dir "${RUNTIME_DIR}" \
+    --lan-ip "${LAN_IP}"
+fi
+# 3. Prefer host-provided shared multi-call binary.
+if [ -n "${RPKG_SHARED_BOX:-}" ] && [ -x "$RPKG_SHARED_BOX" ] && "$RPKG_SHARED_BOX" --has wg-panel >/dev/null 2>&1; then
+  exec "$RPKG_SHARED_BOX" wg-panel \
+    --listen "${LISTEN}" \
+    --data-dir "${DATA_DIR}" \
+    --runtime-dir "${RUNTIME_DIR}" \
+    --lan-ip "${LAN_IP}"
+fi
+
+# 4. Fallback to standalone bin/wg-panel.xz decompression.
 SRC="${PKG_DIR}/bin/wg-panel.xz"
 DST="${RUNTIME_DIR}/wg-panel"
 STAMP="${RUNTIME_DIR}/wg-panel.stamp"
 
-mkdir -p "${RUNTIME_DIR}" "${DATA_DIR}"
-
 if [ ! -f "${SRC}" ]; then
-  echo "wireguard: missing compressed binary ${SRC}" >&2
+  echo "wireguard: shared runtime unavailable and missing compressed binary ${SRC}" >&2
   exit 1
 fi
 
@@ -60,7 +88,7 @@ if [ -z "$WANT_STAMP" ] || [ ! -x "$DST" ] || [ ! -s "$DST" ] || [ "$CUR_STAMP" 
 fi
 
 exec "${DST}" \
-  --listen 127.0.0.1:9114 \
+  --listen "${LISTEN}" \
   --data-dir "${DATA_DIR}" \
   --runtime-dir "${RUNTIME_DIR}" \
   --lan-ip "${LAN_IP}"
