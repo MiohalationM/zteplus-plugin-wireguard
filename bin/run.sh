@@ -11,6 +11,7 @@ PORT="${RPKG_ADMIN_PORT:-9114}"
 LISTEN="127.0.0.1:${PORT}"
 
 mkdir -p "${RUNTIME_DIR}" "${DATA_DIR}"
+export GOMEMLIMIT="${GOMEMLIMIT:-32MiB}" GOMAXPROCS="${GOMAXPROCS:-1}"
 
 # 1. Prefer RPKG v1.1 requires_pkg: zteplus-box runtime binary.
 if [ -n "${RPKG_DEP_BIN:-}" ] && [ -x "$RPKG_DEP_BIN" ] && "$RPKG_DEP_BIN" --has wg-panel >/dev/null 2>&1; then
